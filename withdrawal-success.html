@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Withdrawal Successful</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    :root {
+      --bg:#030609; --card:#08111e; --card2:#0c1626; --card3:#101e30;
+      --green:#00f5a0; --green2:#00c47a; --green3:#007a4a;
+      --gold:#ffcc44; --blue:#3dd6f5; --purple:#a78bfa;
+      --text:#e8f8f2; --muted:#3d6654; --muted2:#2a4a3a;
+      --border:rgba(0,245,160,0.1); --border2:rgba(255,255,255,0.05);
+    }
+    body { background:var(--bg); font-family:'Outfit',sans-serif; color:var(--text); min-height:100vh; overflow-x:hidden; }
+    #bgCanvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+    .glow { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:800px; height:800px; background:radial-gradient(circle,rgba(0,245,160,0.045) 0%,transparent 65%); pointer-events:none; z-index:0; }
+
+    /* TOPBAR */
+    .topbar { position:fixed; top:0; left:0; right:0; z-index:20; display:flex; align-items:center; justify-content:space-between; padding:0 20px; height:54px; background:rgba(3,6,9,0.92); backdrop-filter:blur(24px); border-bottom:1px solid var(--border2); animation:slideDown .5s ease both; }
+    .brand { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:.12em; color:var(--text); display:flex; align-items:center; gap:8px; }
+    .brand span { color:var(--green); }
+    .brand-dot { width:7px; height:7px; background:var(--green); border-radius:50%; box-shadow:0 0 10px var(--green); animation:blink 1.8s infinite; }
+    .topbar-right { display:flex; align-items:center; gap:8px; }
+    .secure-badge { font-size:10px; color:var(--muted); letter-spacing:.06em; display:flex; align-items:center; gap:4px; }
+    .live-badge { background:rgba(0,245,160,0.08); border:1px solid rgba(0,245,160,0.2); border-radius:99px; padding:3px 10px; font-size:10px; font-weight:600; color:var(--green); letter-spacing:.06em; text-transform:uppercase; animation:blink 2.5s infinite; }
+
+    /* PAGE */
+    .page { position:relative; z-index:2; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:68px 12px 36px; gap:10px; }
+
+    /* STATUS BANNER */
+    .status-banner { width:100%; max-width:460px; background:linear-gradient(135deg,rgba(0,245,160,0.07),rgba(0,196,122,0.04)); border:1px solid rgba(0,245,160,0.18); border-radius:14px; padding:10px 16px; display:flex; align-items:center; gap:10px; animation:fadeUp .4s .1s ease both; }
+    .sb-icon { font-size:18px; }
+    .sb-text { flex:1; }
+    .sb-title { font-size:11.5px; font-weight:700; color:var(--green); text-transform:uppercase; letter-spacing:.08em; }
+    .sb-sub { font-size:10.5px; color:var(--muted); margin-top:1px; }
+    .sb-time { font-family:'Bebas Neue',sans-serif; font-size:20px; color:var(--green); letter-spacing:.04em; }
+
+    /* CARD */
+    .card { width:100%; max-width:460px; border-radius:22px; overflow:hidden; box-shadow:0 0 0 1px rgba(0,245,160,0.06),0 28px 70px rgba(0,0,0,.7),0 0 80px rgba(0,245,160,0.03); animation:cardRise .9s cubic-bezier(.16,1,.3,1) both; }
+
+    /* HERO */
+    .hero { background:var(--card); padding:32px 26px 24px; text-align:center; position:relative; border-bottom:1px solid var(--border2); }
+    .hero::after { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,transparent,var(--green),var(--blue),var(--green),transparent); }
+
+    .pill { display:inline-flex; align-items:center; gap:6px; background:rgba(0,245,160,0.05); border:1px solid rgba(0,245,160,0.16); border-radius:99px; padding:4px 13px; font-size:10px; font-weight:500; color:var(--green); letter-spacing:.1em; text-transform:uppercase; margin-bottom:20px; animation:fadeUp .4s .15s ease both; }
+    .pill-dot { width:5px; height:5px; background:var(--green); border-radius:50%; box-shadow:0 0 6px var(--green); animation:blink 1.5s infinite; }
+
+    /* Icon */
+    .icon-wrap { position:relative; width:86px; height:86px; margin:0 auto 18px; animation:fadeUp .4s .25s ease both; }
+    .spin-ring { position:absolute; inset:-13px; border-radius:50%; border:1px dashed rgba(0,245,160,0.1); animation:spin 14s linear infinite; }
+    .spin-dot { position:absolute; top:0; left:50%; transform:translate(-50%,-50%); width:5px; height:5px; background:var(--green); border-radius:50%; box-shadow:0 0 7px var(--green); }
+    .rip1,.rip2 { position:absolute; inset:-4px; border-radius:50%; border:1.5px solid rgba(0,245,160,0.14); animation:ripOut 2.8s ease-out infinite; }
+    .rip2 { animation-delay:1s; }
+    @keyframes ripOut{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.9);opacity:0}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .circle { width:86px; height:86px; background:linear-gradient(145deg,#005533,var(--green2)); border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 10px rgba(0,245,160,0.05),0 0 50px rgba(0,245,160,0.2),0 10px 28px rgba(0,0,0,.5); }
+    .circle svg { width:38px; height:38px; stroke:#021a0e; stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+    .cpath { stroke-dasharray:65; stroke-dashoffset:65; animation:drawC .55s .65s cubic-bezier(.4,0,.2,1) forwards; }
+    @keyframes drawC{to{stroke-dashoffset:0}}
+
+    .amt-label { font-size:9.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.14em; margin-bottom:3px; animation:fadeUp .4s .3s ease both; }
+    .amt { font-family:'Bebas Neue',sans-serif; font-size:58px; letter-spacing:.02em; line-height:1; margin-bottom:4px; animation:fadeUp .4s .35s ease both; background:linear-gradient(135deg,#fff 20%,var(--green) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .amt .sym { font-size:30px; vertical-align:top; margin-top:12px; display:inline-block; }
+    .amt .dec { font-size:26px; opacity:.35; }
+    .h-title { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:.06em; color:var(--text); margin-bottom:3px; animation:fadeUp .4s .4s ease both; }
+    .h-sub { font-size:12px; color:var(--muted); line-height:1.65; animation:fadeUp .4s .45s ease both; }
+
+    /* Progress */
+    .prog-wrap { margin:14px 0 0; animation:fadeUp .4s .5s ease both; }
+    .prog-labels { display:flex; justify-content:space-between; font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; margin-bottom:5px; }
+    .prog-bar { height:3px; background:rgba(255,255,255,0.05); border-radius:99px; overflow:hidden; }
+    .prog-fill { height:100%; width:0%; background:linear-gradient(90deg,var(--green2),var(--green),var(--blue)); border-radius:99px; box-shadow:0 0 10px rgba(0,245,160,.35); animation:fillBar 1.4s .9s cubic-bezier(.4,0,.2,1) forwards; }
+    @keyframes fillBar{to{width:100%}}
+    .prog-status { text-align:right; font-size:9px; color:var(--green); margin-top:4px; letter-spacing:.06em; text-transform:uppercase; }
+
+    /* SECTIONS */
+    .section { background:var(--card2); border-bottom:1px solid var(--border2); }
+    .sec-head { padding:9px 20px 7px; font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; border-bottom:1px solid var(--border2); display:flex; align-items:center; gap:6px; }
+    .sec-head-dot { width:4px; height:4px; background:var(--green); border-radius:50%; }
+
+    /* Profile */
+    .profile-row { display:flex; align-items:center; gap:13px; padding:14px 20px; border-bottom:1px solid var(--border2); }
+    .profile-avatar { width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg,var(--green3),var(--green2)); display:flex; align-items:center; justify-content:center; font-size:19px; flex-shrink:0; box-shadow:0 0 0 3px rgba(0,245,160,0.13),0 4px 14px rgba(0,0,0,.4); }
+    .profile-info { flex:1; }
+    .profile-name { font-size:14.5px; font-weight:600; color:var(--text); margin-bottom:2px; }
+    .profile-handle { font-size:11px; color:var(--muted); }
+    .profile-badge { background:rgba(0,245,160,0.07); border:1px solid rgba(0,245,160,0.15); border-radius:99px; padding:3px 10px; font-size:9.5px; font-weight:600; color:var(--green); text-transform:uppercase; letter-spacing:.06em; flex-shrink:0; }
+
+    /* Rows */
+    .row { display:flex; align-items:center; justify-content:space-between; padding:11px 20px; transition:background .18s; }
+    .row:hover{background:rgba(255,255,255,0.013);}
+    .row+.row{border-top:1px solid rgba(255,255,255,0.03);}
+    .row-left{display:flex;align-items:center;gap:10px;}
+    .row-icon{width:30px;height:30px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.055);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+    .row-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px;}
+    .row-val{font-size:12.5px;font-weight:500;color:var(--text);}
+    .row-val.green{color:var(--green);}
+    .row-val.gold{color:var(--gold);}
+    .row-val.blue{color:var(--blue);}
+    .row-val.purple{color:var(--purple);}
+
+    .copy-btn{background:rgba(0,245,160,0.06);border:1px solid rgba(0,245,160,0.13);border-radius:7px;padding:4px 9px;font-size:9px;font-weight:600;color:var(--green);cursor:pointer;letter-spacing:.07em;text-transform:uppercase;transition:all .2s;flex-shrink:0;}
+    .copy-btn:hover{background:rgba(0,245,160,.13);transform:scale(1.04);}
+
+    .status-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(0,245,160,0.08);border:1px solid rgba(0,245,160,0.18);border-radius:99px;padding:3px 10px;font-size:10px;font-weight:500;color:var(--green);}
+    .method-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(61,214,245,0.07);border:1px solid rgba(61,214,245,0.14);border-radius:99px;padding:3px 10px;font-size:10px;font-weight:500;color:var(--blue);}
+    .instant-tag{display:inline-flex;align-items:center;gap:5px;background:rgba(255,204,68,0.07);border:1px solid rgba(255,204,68,0.18);border-radius:99px;padding:3px 10px;font-size:10px;font-weight:600;color:var(--gold);}
+
+    /* Receipt Modal */
+    .modal-overlay{position:fixed;inset:0;z-index:50;background:rgba(3,6,9,0.94);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;padding:14px;opacity:0;pointer-events:none;transition:opacity .3s ease;}
+    .modal-overlay.open{opacity:1;pointer-events:all;}
+    .modal{background:var(--card);border:1px solid var(--border);border-radius:22px;width:100%;max-width:370px;padding:26px 22px 22px;position:relative;transform:scale(.93) translateY(18px);transition:transform .35s cubic-bezier(.22,1,.36,1);box-shadow:0 0 0 1px rgba(0,245,160,0.06),0 24px 60px rgba(0,0,0,.75);}
+    .modal-overlay.open .modal{transform:scale(1) translateY(0);}
+    .modal-close{position:absolute;top:13px;right:13px;width:27px;height:27px;background:rgba(255,255,255,0.04);border:1px solid var(--border2);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:var(--muted);transition:all .2s;}
+    .modal-close:hover{background:rgba(255,255,255,.09);color:var(--text);}
+    .modal-title{font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:.06em;margin-bottom:2px;color:var(--text);}
+    .modal-sub{font-size:11px;color:var(--muted);margin-bottom:18px;}
+    .receipt-card{background:var(--card2);border:1px solid var(--border2);border-radius:14px;padding:16px;margin-bottom:14px;}
+    .receipt-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:11px;border-bottom:1px dashed rgba(0,245,160,0.09);}
+    .receipt-brand{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:.1em;color:var(--green);}
+    .receipt-status{font-size:9px;font-weight:600;color:var(--green);background:rgba(0,245,160,0.07);border:1px solid rgba(0,245,160,0.16);border-radius:99px;padding:2px 8px;text-transform:uppercase;letter-spacing:.06em;}
+    .receipt-amount{font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--text);text-align:center;margin-bottom:2px;letter-spacing:.02em;}
+    .receipt-amount span{color:var(--green);}
+    .receipt-amt-label{font-size:9px;color:var(--muted);text-align:center;text-transform:uppercase;letter-spacing:.08em;margin-bottom:13px;}
+    .receipt-rows{display:flex;flex-direction:column;gap:8px;}
+    .r-row{display:flex;justify-content:space-between;font-size:11.5px;}
+    .r-key{color:var(--muted);}
+    .r-val{color:var(--text);font-weight:500;text-align:right;}
+    .r-val.green{color:var(--green);}
+    .receipt-footer{margin-top:11px;padding-top:9px;border-top:1px dashed rgba(0,245,160,0.07);font-size:9px;color:var(--muted);text-align:center;letter-spacing:.04em;}
+    .modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+    .modal-btn-copy{padding:11px;background:rgba(0,245,160,0.06);border:1px solid rgba(0,245,160,0.16);border-radius:11px;color:var(--green);font-family:'Outfit',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:5px;}
+    .modal-btn-copy:hover{background:rgba(0,245,160,.13);transform:translateY(-1px);}
+    .modal-btn-share{padding:11px;background:linear-gradient(135deg,#005533,var(--green2));border:none;border-radius:11px;color:#021a0e;font-family:'Outfit',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:5px;}
+    .modal-btn-share:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,245,160,.2);}
+
+    /* Actions */
+    .actions{background:var(--card2);padding:13px 18px 18px;display:flex;flex-direction:column;gap:8px;}
+    .btn-main{width:100%;padding:13px;background:linear-gradient(135deg,#005533,var(--green2));color:#021a0e;border:none;border-radius:13px;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:.1em;cursor:pointer;box-shadow:0 8px 28px rgba(0,245,160,.15);transition:transform .15s,box-shadow .2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+    .btn-main:hover{transform:translateY(-2px);box-shadow:0 12px 36px rgba(0,245,160,.26);}
+    .btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .btn-out{padding:11px;background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.065);border-radius:12px;color:var(--muted);font-family:'Outfit',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;}
+    .btn-out:hover{color:var(--text);border-color:rgba(255,255,255,.13);background:rgba(255,255,255,.045);transform:translateY(-1px);}
+
+    /* Footer Strip */
+    .footer-strip{width:100%;max-width:460px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.018);border:1px solid var(--border2);border-radius:14px;overflow:hidden;animation:fadeUp .4s .7s ease both;}
+    .fs-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;gap:3px;}
+    .fs-item+.fs-item{border-left:1px solid var(--border2);}
+    .fs-icon{font-size:13px;}
+
+    /* Powered By */
+    .powered-section{width:100%;max-width:460px;animation:fadeUp .4s .75s ease both;}
+    .powered-card{background:linear-gradient(135deg,rgba(0,245,160,0.05),rgba(0,196,122,0.025));border:1px solid rgba(0,245,160,0.13);border-radius:16px;padding:16px 20px;text-align:center;position:relative;overflow:hidden;}
+    .powered-card::before{content:'';position:absolute;top:-30px;left:50%;transform:translateX(-50%);width:180px;height:70px;background:radial-gradient(circle,rgba(0,245,160,0.09) 0%,transparent 70%);pointer-events:none;}
+    .powered-logo{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.15em;background:linear-gradient(135deg,var(--green),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:2px;}
+    .powered-tag{font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;}
+    .powered-divider{width:36px;height:1.5px;background:linear-gradient(90deg,transparent,var(--green),transparent);margin:0 auto 9px;}
+    .powered-desc{font-size:11px;color:var(--muted);line-height:1.6;}
+    .powered-desc span{color:var(--green);font-weight:600;}
+    .powered-heart{font-size:12px;animation:heartbeat 1.2s infinite;display:inline-block;}
+    @keyframes heartbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+
+    /* Toast */
+    .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(70px);background:#081a10;border:1px solid rgba(0,245,160,.2);color:var(--green);border-radius:99px;padding:9px 20px;font-size:13px;font-weight:500;box-shadow:0 8px 36px rgba(0,0,0,.55);transition:transform .4s cubic-bezier(.22,1,.36,1),opacity .3s;opacity:0;z-index:999;white-space:nowrap;}
+    .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+    /* Confetti */
+    .cp-piece{position:fixed;pointer-events:none;opacity:0;animation:cpFall linear forwards;z-index:999;}
+    @keyframes cpFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}90%{opacity:.6}100%{transform:translateY(110vh) rotate(900deg);opacity:0}}
+
+    @keyframes cardRise{from{opacity:0;transform:translateY(55px) scale(.95)}to{opacity:1;transform:none}}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    @keyframes slideDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+
+    @media(max-width:480px){.hero{padding:28px 16px 20px;}.row{padding:10px 14px;}.actions{padding:11px 14px 16px;}.amt{font-size:46px;}}
+  </style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div class="glow"></div>
+
+<!-- Receipt Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-close" onclick="closeReceiptModal()">✕</div>
+    <div class="modal-title">Transaction Receipt</div>
+    <div class="modal-sub">Official withdrawal confirmation — Bots By Rakesh</div>
+    <div class="receipt-card">
+      <div class="receipt-header">
+        <div class="receipt-brand">⚡ Bots By Rakesh</div>
+        <div class="receipt-status">✔ Processed</div>
+      </div>
+      <div class="receipt-amount">₹<span id="r-amt">750</span></div>
+      <div class="receipt-amt-label">Total Amount Withdrawn</div>
+      <div class="receipt-rows">
+        <div class="r-row"><span class="r-key">Transaction ID</span><span class="r-val green" id="r-txn">BBR2847163920</span></div>
+        <div class="r-row"><span class="r-key">Account Name</span><span class="r-val" id="r-user">Arjun Sharma</span></div>
+        <div class="r-row"><span class="r-key">User ID</span><span class="r-val" id="r-uid">#4829301</span></div>
+        <div class="r-row"><span class="r-key">UPI / Phone</span><span class="r-val" id="r-upi">arjun@paytm</span></div>
+        <div class="r-row"><span class="r-key">Payment Method</span><span class="r-val" id="r-method">UPI Transfer</span></div>
+        <div class="r-row"><span class="r-key">Date</span><span class="r-val" id="r-date">—</span></div>
+        <div class="r-row"><span class="r-key">Time</span><span class="r-val" id="r-time">—</span></div>
+        <div class="r-row"><span class="r-key">Processing Time</span><span class="r-val green">Within 24 Hours</span></div>
+        <div class="r-row"><span class="r-key">Status</span><span class="r-val green">● Approved</span></div>
+      </div>
+      <div class="receipt-footer">Powered by Bots By Rakesh · Secure Payment System · All rights reserved</div>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn-copy" onclick="copyReceipt()">📋 Copy Details</button>
+      <button class="modal-btn-share" onclick="shareReceipt()">✈️ Share</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    Bots <span>By Rakesh</span>
+  </div>
+  <div class="topbar-right">
+    <div class="secure-badge">🔒 Secure</div>
+    <div class="live-badge">● Live</div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- Status Banner -->
+  <div class="status-banner">
+    <div class="sb-icon">✅</div>
+    <div class="sb-text">
+      <div class="sb-title">Withdrawal Approved</div>
+      <div class="sb-sub">Aapka payout process ho gaya hai</div>
+    </div>
+    <div class="sb-time" id="liveTime">--:--</div>
+  </div>
+
+  <!-- Main Card -->
+  <div class="card">
+
+    <!-- Hero -->
+    <div class="hero">
+      <div class="pill"><span class="pill-dot"></span> Payment Confirmed</div>
+
+      <div class="icon-wrap">
+        <div class="spin-ring"><div class="spin-dot"></div></div>
+        <div class="rip1"></div><div class="rip2"></div>
+        <div class="circle">
+          <svg viewBox="0 0 24 24"><polyline class="cpath" points="20 6 9 17 4 12"/></svg>
+        </div>
+      </div>
+
+      <div class="amt-label">Amount Withdrawn</div>
+      <div class="amt"><span class="sym">₹</span><span id="mainAmt">750</span><span class="dec">.00</span></div>
+      <div class="h-title">Withdrawal Successful</div>
+      <div class="h-sub">Aapka withdrawal approve ho gaya.<br>Amount 24 ghante ke andar aapke UPI pe pahunch jaayega.</div>
+
+      <div class="prog-wrap">
+        <div class="prog-labels"><span>Processing</span><span>Completed</span></div>
+        <div class="prog-bar"><div class="prog-fill"></div></div>
+        <div class="prog-status">✔ Approved & Queued for Transfer</div>
+      </div>
+    </div>
+
+    <!-- User Profile Section -->
+    <div class="section">
+      <div class="sec-head"><div class="sec-head-dot"></div>Account Details</div>
+      <div class="profile-row">
+        <div class="profile-avatar">👤</div>
+        <div class="profile-info">
+          <div class="profile-name" id="profileName">Arjun Sharma</div>
+          <div class="profile-handle" id="profileHandle">ID: #4829301 · Bots By Rakesh</div>
+        </div>
+        <div class="profile-badge">Verified ✔</div>
+      </div>
+
+      <div class="row">
+        <div class="row-left">
+          <div class="row-icon">📱</div>
+          <div>
+            <div class="row-label">UPI / Phone Number</div>
+            <div class="row-val" id="upiVal">arjun@paytm</div>
+          </div>
+        </div>
+        <button class="copy-btn" onclick="copyText('arjun@paytm')">Copy</button>
+      </div>
+
+      <div class="row">
+        <div class="row-left">
+          <div class="row-icon">💰</div>
+          <div>
+            <div class="row-label">Withdrawal Amount</div>
+            <div class="row-val green" id="amtVal">₹750.00</div>
+          </div>
+        </div>
+        <div class="instant-tag">⏰ 24 Hours</div>
+      </div>
+
+      <div class="row">
+        <div class="row-left">
+          <div class="row-icon">🏦</div>
+          <div>
+            <div class="row-label">Payment Method</div>
+            <div class="row-val blue">UPI Transfer</div>
+          </div>
+        </div>
+        <div class="method-badge">📲 UPI</div>
+      </div>
+    </div>
+
+    <!-- Transaction Section -->
+    <div class="section">
+      <div class="sec-head"><div class="sec-head-dot"></div>Transaction Info</div>
+
+      <div class="row">
+        <div class="row-left">
+          <div class="row-icon">🔢</div>
+          <div>
+            <div class="row-label">Transaction ID</div>
+            <div class="row-val green" id="txnId">BBR2847163920</div>
+          </div>
+        </div>
+        <button class="copy-btn" id="txnCopyBtn" onclick="copyText(document.getElementById('txnId').textContent)">Copy</button>
+      </div>
+
+      <div class="row">
+        <div class="row-left">
+          <div class="row-icon">📅</div>
+          <div>
+            <div class="row-label">Date & Time</div>
+            <div class="row-val" id="dateTimeVal">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="row-left">
+          <div class="row-icon">⚡</div>
+          <div>
+            <div class="row-label">Processing Time</div>
+            <div class="row-val">Within 24 Hours</div>
+          </div>
+        </div>
+        <div class="status-badge">✔ Approved</div>
+      </div>
+
+      <div class="row">
+        <div class="row-left">
+          <div class="row-icon">🛡️</div>
+          <div>
+            <div class="row-label">Security</div>
+            <div class="row-val">256-bit SSL Encrypted</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="row-left">
+          <div class="row-icon">📊</div>
+          <div>
+            <div class="row-label">Platform</div>
+            <div class="row-val purple">Bots By Rakesh</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      <button class="btn-main" onclick="openReceiptModal()">📄 View Full Receipt</button>
+      <div class="btn-grid">
+        <button class="btn-out" onclick="copyReceipt()">📋 Copy Details</button>
+        <button class="btn-out" onclick="shareReceipt()">✈️ Share</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer Strip -->
+  <div class="footer-strip">
+    <div class="fs-item"><div class="fs-icon">🔒</div>SSL Secured</div>
+    <div class="fs-item"><div class="fs-icon">✔</div>Verified</div>
+    <div class="fs-item"><div class="fs-icon">⚡</div>Fast Payout</div>
+    <div class="fs-item"><div class="fs-icon">🛡️</div>Safe & Trusted</div>
+  </div>
+
+  <!-- Powered By -->
+  <div class="powered-section">
+    <div class="powered-card">
+      <div class="powered-logo">BOTS BY RAKESH</div>
+      <div class="powered-tag">Official Payment System</div>
+      <div class="powered-divider"></div>
+      <div class="powered-desc">
+        Trusted earning platform. <span>Real payouts</span>, real users.<br>
+        Made with <span class="powered-heart">❤️</span> by <span>Rakesh</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── URL PARAMS se data lo ──
+const params = new URLSearchParams(window.location.search);
+const userName  = params.get('name')   || 'Arjun Sharma';
+const userId    = params.get('uid')    || '4829301';
+const amount    = params.get('amt')    || '750';
+const upi       = params.get('upi')    || 'arjun@paytm';
+const method    = params.get('method') || 'UPI Transfer';
+
+// Generate realistic Transaction ID
+function genTxnId() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let id = 'BBR';
+  for(let i=0;i<10;i++) id += chars[Math.floor(Math.random()*chars.length)];
+  return id;
+}
+const txnId = params.get('txn') || genTxnId();
+
+// Date/time
+const now = new Date();
+const dateStr = now.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+const timeStr = now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+
+// Fill all fields
+document.getElementById('mainAmt').textContent         = parseFloat(amount).toLocaleString('en-IN');
+document.getElementById('profileName').textContent      = userName;
+document.getElementById('profileHandle').textContent    = 'ID: #' + userId + ' · Bots By Rakesh';
+document.getElementById('upiVal').textContent           = upi;
+document.getElementById('amtVal').textContent           = '₹' + parseFloat(amount).toLocaleString('en-IN') + '.00';
+document.getElementById('txnId').textContent            = txnId;
+document.getElementById('dateTimeVal').textContent      = dateStr + ' · ' + timeStr;
+document.getElementById('txnCopyBtn').onclick           = () => copyText(txnId);
+
+// Receipt modal fields
+document.getElementById('r-amt').textContent   = parseFloat(amount).toLocaleString('en-IN');
+document.getElementById('r-txn').textContent   = txnId;
+document.getElementById('r-user').textContent  = userName;
+document.getElementById('r-uid').textContent   = '#' + userId;
+document.getElementById('r-upi').textContent   = upi;
+document.getElementById('r-method').textContent = method;
+document.getElementById('r-date').textContent  = dateStr;
+document.getElementById('r-time').textContent  = timeStr;
+
+// Live clock
+function updateClock() {
+  const t = new Date();
+  document.getElementById('liveTime').textContent = t.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// Toast
+let _tt;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(_tt); _tt = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+// Copy
+function copyText(txt) {
+  navigator.clipboard.writeText(txt).then(()=>showToast('✔ Copied!')).catch(()=>showToast('Copy failed'));
+}
+
+// Copy receipt
+function copyReceipt() {
+  const txt =
+`━━━━━━━━━━━━━━━━━━━━━━━━
+⚡ BOTS BY RAKESH
+   Withdrawal Confirmation
+━━━━━━━━━━━━━━━━━━━━━━━━
+✅ Status      : APPROVED
+💰 Amount      : ₹${parseFloat(amount).toLocaleString('en-IN')}.00
+👤 Name        : ${userName}
+🆔 User ID     : #${userId}
+📱 UPI         : ${upi}
+🔢 Txn ID      : ${txnId}
+📅 Date        : ${dateStr}
+⏰ Time        : ${timeStr}
+⚡ Processing  : Within 24 Hours
+🛡️ Platform    : Bots By Rakesh
+━━━━━━━━━━━━━━━━━━━━━━━━
+Powered by Bots By Rakesh`;
+  navigator.clipboard.writeText(txt).then(()=>showToast('✔ Receipt copied!')).catch(()=>showToast('Copy failed'));
+}
+
+// Share
+function shareReceipt() {
+  const txt = `✅ *Withdrawal Successful!*\n\n💰 Amount: ₹${parseFloat(amount).toLocaleString('en-IN')}\n👤 Name: ${userName}\n🔢 Txn ID: ${txnId}\n📱 UPI: ${upi}\n⏰ Processing: Within 24 Hours\n\n⚡ *Bots By Rakesh*`;
+  if(navigator.share) {
+    navigator.share({title:'Withdrawal Successful — Bots By Rakesh', text: txt}).catch(()=>{});
+  } else {
+    navigator.clipboard.writeText(txt).then(()=>showToast('✔ Copied for sharing!'));
+  }
+}
+
+// Modal
+function openReceiptModal(){ document.getElementById('modalOverlay').classList.add('open'); }
+function closeReceiptModal(){ document.getElementById('modalOverlay').classList.remove('open'); }
+function closeModal(e){ if(e.target===document.getElementById('modalOverlay')) closeReceiptModal(); }
+
+// Background canvas
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+function resizeCanvas(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+resizeCanvas(); window.addEventListener('resize',resizeCanvas);
+const stars = Array.from({length:55},()=>({x:Math.random()*canvas.width,y:Math.random()*canvas.height,r:Math.random()*1.2+.2,a:Math.random(),da:(.003+Math.random()*.006)*(Math.random()<.5?1:-1)}));
+function drawBg(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  stars.forEach(s=>{
+    s.a+=s.da; if(s.a>1||s.a<0) s.da*=-1;
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(0,245,160,${s.a*0.3})`; ctx.fill();
+  });
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// Confetti
+function launchConfetti(){
+  const colors=['#00f5a0','#3dd6f5','#ffcc44','#a78bfa','#ffffff'];
+  for(let i=0;i<38;i++){
+    const el=document.createElement('div');
+    el.className='cp-piece';
+    const size=Math.random()*6+3;
+    el.style.cssText=`width:${size}px;height:${size*1.4}px;background:${colors[Math.floor(Math.random()*colors.length)]};left:${Math.random()*100}vw;top:-10px;border-radius:2px;animation-duration:${2.4+Math.random()*2}s;animation-delay:${Math.random()*.7}s;`;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),(4.5+Math.random()*1.5)*1000);
+  }
+}
+setTimeout(launchConfetti, 800);
+</script>
+</body>
+</html>
